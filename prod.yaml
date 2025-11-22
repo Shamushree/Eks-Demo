@@ -1,0 +1,117 @@
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: prod
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: service-a
+  namespace: prod
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: service-a
+  template:
+    metadata:
+      labels:
+        app: service-a
+    spec:
+      containers:
+        - name: service-a
+          image: itspasu/service-a:latest
+          ports:
+            - containerPort: 8080
+          env:
+            - name: SERVICE_B_URL
+              value: "http://service-b.prod.svc.cluster.local"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: service-a
+  namespace: prod
+spec:
+  type: LoadBalancer
+  selector:
+    app: service-a
+  ports:
+    - port: 80
+      targetPort: 8080
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: service-b
+  namespace: prod
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: service-b
+  template:
+    metadata:
+      labels:
+        app: service-b
+    spec:
+      containers:
+        - name: service-b
+          image: itspasu/service-b:latest
+          ports:
+            - containerPort: 8080
+          env:
+            - name: SERVICE_C_URL
+              value: "http://service-c.prod.svc.cluster.local"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: service-b
+  namespace: prod
+spec:
+  type: ClusterIP
+  selector:
+    app: service-b
+  ports:
+    - port: 80
+      targetPort: 8080
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: service-c
+  namespace: prod
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: service-c
+  template:
+    metadata:
+      labels:
+        app: service-c
+    spec:
+      containers:
+        - name: service-c
+          image: itspasu/service-c:latest
+          ports:
+            - containerPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: service-c
+  namespace: prod
+spec:
+  type: ClusterIP
+  selector:
+    app: service-c
+  ports:
+    - port: 80
+      targetPort: 8080
+
